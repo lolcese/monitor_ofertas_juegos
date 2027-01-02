@@ -45,6 +45,7 @@
         .badge-mm-deals, .badge-mm-clearance { background: #27ae60; }
         .badge-mm-backdoor { background: #e67e22; }
         .badge-planeton, .badge-planeton-catalog, .badge-zatu-sale, .badge-zatu-outlet { background: #c0392b; }
+        .badge-buscalibre-osprey { background: #2980b9; }
         @keyframes pulse { 0%{opacity:1} 50%{opacity:0.8} 100%{opacity:1} }
         
         .lang-badge { font-size: 0.75em; font-weight: bold; padding: 2px 5px; border-radius: 4px; color: white; }
@@ -61,7 +62,7 @@
     </style></head><body>
     <div class="header">
         <h1>Catálogo Completo PLANETON GAMES</h1>
-        <div class="subtitle">Generado el 01/01/2027 08:14 • 1987 juegos monitoreados</div>
+        <div class="subtitle">Generado el 02/01/2027 08:17 • 1987 juegos monitoreados</div>
         <div style="margin-top: 8px; font-size: 0.85em; color: #7f8c8d; font-weight: 500;">
             📨 Cualquier inconveniente comunicarse con <a href="https://t.me/Luis_Olcese" target="_blank" style="color: #2980b9; text-decoration: underline; font-weight: bold;">@Luis_Olcese</a> en Telegram.
         </div>
@@ -111,12 +112,14 @@
             let h = '';
             for (let i = start; i < end; i++) {
                 const it = filteredOffers[i];
-                const logoImg = it.sg == 'PH' ? 'Logo_Philibert.png' : (it.sg == 'MI' ? 'miniaturemarket_logo.jpeg' : (it.sg == 'ZT' ? 'zatu_logo.png' : 'planeton_logo.jpg'));
-                const logoHtml = `<img src="assets/${logoImg}" style="height:14px;display:block;margin:0 auto 2px;">`;
+                const logoHtml = it.sg == 'BL'
+                    ? `<span style="display:block;font-size:0.65em;font-weight:800;color:#2980b9;margin-bottom:2px;">BUSCALIBRE</span>`
+                    : `<img src="assets/${it.sg == 'PH' ? 'Logo_Philibert.png' : (it.sg == 'MI' ? 'miniaturemarket_logo.jpeg' : (it.sg == 'ZT' ? 'zatu_logo.png' : 'planeton_logo.jpg'))}" style="height:14px;display:block;margin:0 auto 2px;">`;
                 
                 let labelText = "";
                 if (it.sk === "planeton_preorder") labelText = "RESERVA";
                 else if (it.sk === "planeton" || it.sk === "planeton_catalog") labelText = "OFERTA";
+                else if (it.sk === "buscalibre_osprey") labelText = "OSPREY";
                 else labelText = it.sk.toUpperCase().replace("MM_", "").replace("MM-", "");
                 
                 h += `<div class="table-row" style="top: ${i * ROW_HEIGHT}px; height: ${ROW_HEIGHT}px;">

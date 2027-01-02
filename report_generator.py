@@ -89,7 +89,7 @@ def sync_images_to_public():
             if filename not in active_set and filename.endswith('.jpg'):
                 try: os.remove(os.path.join(IMAGE_DEST_DIR, filename))
                 except: pass
-        for logo in ["Logo_Philibert.png", "miniaturemarket_logo.jpeg", "planeton_logo.jpg", "zatu_logo.png", "favicon.png"]:
+        for logo in ["Logo_Philibert.png", "miniaturemarket_logo.jpeg", "planeton_logo.jpg", "zatu_logo.png", "buscalibre_logo.png", "favicon.png"]:
             src_l = os.path.join(BASE_DIR, "assets", logo)
             dst_l = os.path.join(PUBLIC_DIR, "assets", logo)
             os.makedirs(os.path.dirname(dst_l), exist_ok=True)
@@ -140,8 +140,12 @@ def generate_report():
             p_name, p_price, p_old, p_url, p_source, b_name, b_id, b_rat, b_rank, is_acc, is_exp, l_dep, o_name, g_type, g_wgt, min_p, max_p, best_p, img, last, first = r
             p_name_clean = re.sub(r'\(Clearance\)|\(Last Chance\)| - Occasion', '', p_name, flags=re.I).strip()
             try:
-                vn = float(p_price.replace('€','').replace('$','').replace('£','').replace(',','.').strip())
-                vo = float(p_old.replace('€','').replace('$','').replace('£','').replace(',','.').strip()) if (p_old and p_old not in ["0€","0$","0£"]) else vn
+                if 'buscalibre' in str(p_source).lower():
+                    vn = float(re.sub(r'[^\d]', '', p_price) or 0)
+                    vo = float(re.sub(r'[^\d]', '', p_old) or vn)
+                else:
+                    vn = float(p_price.replace('€','').replace('$','').replace('£','').replace(',','.').strip())
+                    vo = float(p_old.replace('€','').replace('$','').replace('£','').replace(',','.').strip()) if (p_old and p_old not in ["0€","0$","0£"]) else vn
                 disc = round((1 - vn/vo) * 100) if vo > 0 else 0
             except: vn=0; vo=0; disc=0
             cat_l = "Accesorio" if is_acc else ("Expa" if (is_exp or g_type == 'boardgameexpansion') else "Base")
@@ -153,6 +157,8 @@ def generate_report():
                 sg = "PL"; sk = 'planeton_preorder' if 'preorder' in src else ('planeton_catalog' if 'catalog' in src else 'planeton')
             elif 'zatu' in src:
                 sg = "ZT"; sk = 'zatu_outlet' if 'outlet' in src else 'zatu_sale'
+            elif 'buscalibre' in src:
+                sg = "BL"; sk = 'buscalibre_osprey'
             else: 
                 sg = "PH"; sk = src if src in ['flash','occasion','private','preorder'] else 'flash'
             
@@ -240,7 +246,7 @@ def write_html(path, data, title, is_catalog=False):
             pass
     
     # Calcular contadores para la cabecera
-    stats = {'PH': 0, 'MI': 0, 'PL': 0, 'ZT': 0}
+    stats = {'PH': 0, 'MI': 0, 'PL': 0, 'ZT': 0, 'BL': 0}
     for it in data:
         stats[it['sg']] += 1
     
@@ -272,6 +278,11 @@ def write_html(path, data, title, is_catalog=False):
         if c_z > 0: sum_h += f'<span class="badge-zatu-sale" onclick="filterBySource(\'zatu_sale\')">OFERTAS: {c_z}</span>'
         if c_z_out > 0: sum_h += f'<span class="badge-zatu-outlet" onclick="filterBySource(\'zatu_outlet\')">OUTLET: {c_z_out}</span>'
         sum_h += '</div></div>'
+        c_bl = t_counts.get('buscalibre_osprey', 0)
+        if c_bl > 0:
+            sum_h += '<div class="summary-card"><div class="card-header-row"><h3>AR Buscalibre</h3></div><div class="sum-badges">'
+            sum_h += f'<span class="badge-buscalibre-osprey" onclick="filterBySource(\'buscalibre_osprey\')">OSPREY: {c_bl}</span>'
+            sum_h += '</div></div>'
     else:
         # SUMARIO SOLO PLANETON
         sum_h += '<div class="summary-card" style="min-width: 50%"><div class="card-header-row"><img src="assets/planeton_logo.jpg" class="sum-logo"><h3>CATÁLOGO PLANETON</h3></div><div class="sum-badges">'
@@ -327,6 +338,7 @@ def write_html(path, data, title, is_catalog=False):
         .badge-mm-deals, .badge-mm-clearance {{ background: #27ae60; }}
         .badge-mm-backdoor {{ background: #e67e22; }}
         .badge-planeton, .badge-planeton-catalog, .badge-zatu-sale, .badge-zatu-outlet {{ background: #c0392b; }}
+        .badge-buscalibre-osprey {{ background: #2980b9; }}
         @keyframes pulse {{ 0%{{opacity:1}} 50%{{opacity:0.8}} 100%{{opacity:1}} }}
         
         .lang-badge {{ font-size: 0.75em; font-weight: bold; padding: 2px 5px; border-radius: 4px; color: white; }}
@@ -393,12 +405,14 @@ def write_html(path, data, title, is_catalog=False):
             let h = '';
             for (let i = start; i < end; i++) {{
                 const it = filteredOffers[i];
-                const logoImg = it.sg == 'PH' ? 'Logo_Philibert.png' : (it.sg == 'MI' ? 'miniaturemarket_logo.jpeg' : (it.sg == 'ZT' ? 'zatu_logo.png' : 'planeton_logo.jpg'));
-                const logoHtml = `<img src="assets/${{logoImg}}" style="height:14px;display:block;margin:0 auto 2px;">`;
+                const logoHtml = it.sg == 'BL'
+                    ? `<span style="display:block;font-size:0.65em;font-weight:800;color:#2980b9;margin-bottom:2px;">BUSCALIBRE</span>`
+                    : `<img src="assets/${{it.sg == 'PH' ? 'Logo_Philibert.png' : (it.sg == 'MI' ? 'miniaturemarket_logo.jpeg' : (it.sg == 'ZT' ? 'zatu_logo.png' : 'planeton_logo.jpg'))}}" style="height:14px;display:block;margin:0 auto 2px;">`;
                 
                 let labelText = "";
                 if (it.sk === "planeton_preorder") labelText = "RESERVA";
                 else if (it.sk === "planeton" || it.sk === "planeton_catalog") labelText = "OFERTA";
+                else if (it.sk === "buscalibre_osprey") labelText = "OSPREY";
                 else labelText = it.sk.toUpperCase().replace("MM_", "").replace("MM-", "");
                 
                 h += `<div class="table-row" style="top: ${{i * ROW_HEIGHT}}px; height: ${{ROW_HEIGHT}}px;">
